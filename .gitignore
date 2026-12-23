@@ -1,0 +1,73 @@
+# Braintology runtime data, diary databases, and backups
+.braintology/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+/backups/
+/exports/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+.envrc
+.netrc
+.npmrc.local
+.secrets/
+secrets/
+credentials.json
+credentials.local.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+
+# New local specs, research, and working notes
+/.scratch/
+
+# Python bytecode, environments, and build outputs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.python-version
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Test, coverage, and analysis artifacts
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Frontend dependencies and browser test output
+node_modules/
+playwright-report/
+test-results/
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

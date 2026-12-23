@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en" data-variant="docked">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Braintology · Writing prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202c29;
+      --muted: #53625a;
+      --accent: #205843;
+      --line: #dce1d7;
+      --paper: #fcfbf6;
+      --panel: #f1f3eb;
+      --dark: #172a24;
+      --ui: system-ui, sans-serif;
+      --writing: Georgia, serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.5 var(--ui); }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible { outline: 2px solid #347757; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .workspace { min-height: 100dvh; display: grid; grid-template-columns: 220px minmax(0, 1fr) 320px; }
+    .navigation { background: var(--dark); color: #e9eee6; padding: 27px 19px; }
+    .brand { display: flex; gap: 10px; align-items: center; font-weight: 680; letter-spacing: -.025em; font-size: 19px; }
+    .mark { width: 23px; height: 23px; border: 1px solid #aebfb0; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+    .navigation p { color: #c1cfc3; margin-top: 37px; margin-bottom: 8px; }
+    .navigation a { color: inherit; display: block; text-decoration: none; padding: 7px 10px; border-radius: 6px; background: #2b4338; }
+    .editor { min-width: 0; }
+    .toolbar { min-height: 66px; padding: 12px clamp(16px, 3.2vw, 36px); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .toolbar p { margin: 0 auto 0 0; color: var(--muted); font-size: 13px; }
+    .button { border: 1px solid var(--line); padding: 6px 12px; min-height: 36px; border-radius: 7px; color: var(--ink); background: var(--paper); }
+    .button:hover { background: #e9eee4; }
+    .primary { color: white; background: var(--accent); border-color: var(--accent); }
+    .primary:hover { color: white; background: #194533; }
+    .page { width: min(100% - 36px, 68ch); margin: clamp(32px, 7vw, 82px) auto 122px; }
+    .page time { color: var(--muted); }
+    h1 { margin: 8px 0 32px; font: 500 clamp(31px, 4vw, 52px)/1.07 var(--writing); letter-spacing: -.047em; }
+    .prose, #draft { font: 18px/1.65 var(--writing); }
+    .prose { margin: 0 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .source-highlight { background: #e6eddd; box-shadow: 0 0 0 5px #e6eddd; border-radius: 3px; }
+    .draft { border-left: 2px solid #6b977c; background: #f2f5eb; padding: 9px 13px; border-radius: 0 7px 7px 0; }
+    .draft label { display: block; color: var(--accent); font-size: 12px; font-weight: 650; }
+    #draft { display: block; width: 100%; padding: 7px 0; border: 0; background: transparent; color: inherit; min-height: 68px; resize: vertical; }
+    .draft-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .draft-controls small { color: var(--muted); }
+    .rail { border-left: 1px solid var(--line); background: var(--panel); padding: 22px 18px; }
+    .rail-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h2 { font-size: 17px; margin: 0; }
+    .rail-empty { margin: 26px 0; color: var(--muted); }
+    .question { border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 16px; margin: 21px 0; }
+    .question h3 { margin: 0; font-size: 17px; }
+    blockquote { margin: 10px 0 14px; border-left: 2px solid #9cad98; padding-left: 10px; color: var(--muted); font-family: var(--writing); overflow-wrap: anywhere; }
+    .choices { display: grid; gap: 7px; }
+    .choice { text-align: left; }
+    .choice small { display: block; color: var(--muted); }
+    .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--accent); text-align: left; text-decoration: underline; }
+    #other { margin: 9px 0; }
+    #other textarea { display: block; width: 100%; padding: 7px; margin: 4px 0 6px; border: 1px solid #9cad98; border-radius: 6px; color: var(--ink); background: var(--paper); }
+    #resolution { color: var(--accent); margin-bottom: 0; overflow-wrap: anywhere; }
+    #answer { background: #eaf0e4; border: 1px solid #d5dfcf; border-radius: 8px; margin: 16px 0; padding: 12px 15px; }
+    #answer summary { cursor: pointer; font-weight: 650; }
+    .answer-copy { margin-bottom: 0; overflow-wrap: anywhere; }
+    .cite { margin-left: 4px; background: var(--paper); min-width: 28px; min-height: 27px; color: var(--accent); border: 1px solid #9cad98; border-radius: 5px; }
+    dialog { position: fixed; width: min(90vw, 480px); padding: 22px; background: var(--paper); color: var(--ink); border: 1px solid #b6c4b5; border-radius: 12px; }
+    dialog::backdrop { background: #14281e66; }
+    dialog form textarea { width: 100%; min-height: 92px; margin: 12px 0; padding: 10px; background: white; color: var(--ink); border: 1px solid #9cad98; border-radius: 6px; }
+    .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .switcher { position: fixed; z-index: 4; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 11px; max-width: calc(100vw - 20px); background: #223b31; color: white; padding: 5px; border-radius: 24px; box-shadow: 0 4px 16px #13231b44; white-space: nowrap; font-size: 12px; }
+    .switcher button { background: #385648; border: 0; border-radius: 20px; color: white; width: 35px; height: 35px; }
+    .switcher button:hover { background: #496c59; }
+    [data-variant="drawer"] .workspace, [data-variant="inline"] .workspace, .rail-closed .workspace { grid-template-columns: 220px minmax(0, 1fr); }
+    [data-variant="drawer"] .rail { position: fixed; z-index: 3; inset: 0 0 62px auto; width: min(100%, 350px); overflow: auto; box-shadow: -10px 0 36px #172a2433; }
+    [data-variant="inline"] #inline-slot .question { border-left: 3px solid #6b977c; background: #eef2e8; }
+    @media (max-width: 1050px) {
+      .workspace { grid-template-columns: 154px minmax(0, 1fr) 270px; }
+      [data-variant="drawer"] .workspace, [data-variant="inline"] .workspace, .rail-closed .workspace { grid-template-columns: 154px minmax(0, 1fr); }
+      .navigation { padding-inline: 12px; }
+    }
+    @media (max-width: 780px) {
+      .workspace { display: block; padding-bottom: 80px; }
+      .navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 10px 16px; }
+      .navigation p { display: none; }
+      .navigation a { padding-block: 4px; }
+      .page { margin-bottom: 38px; }
+      .rail { border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <nav class="navigation" aria-label="Diary notes">
+      <div class="brand"><span class="mark" aria-hidden="true">B</span> Braintology</div>
+      <p>Diary</p>
+      <a href="#note-title" aria-current="page">Friday, 18 December</a>
+    </nav>
+    <main class="editor">
+      <div class="toolbar">
+        <p>Diary / December</p>
+        <button class="button" type="button" id="ask">Ask memory</button>
+        <button class="button" type="button" id="toggle-rail" aria-controls="rail" aria-expanded="true">Clarifications</button>
+      </div>
+      <article class="page" aria-labelledby="note-title">
+        <time datetime="2026-12-18">Friday, 18 December 2026</time>
+        <h1 id="note-title">After the presentation</h1>
+        <p class="prose" id="source" tabindex="-1">Jake presented the Product team’s ideas about AI consciousness. When I asked what would count as evidence against his view, he moved on to the next slide.</p>
+        <button class="text-button" type="button" id="return-to-answer" hidden>Back to answer</button>
+        <div id="paragraphs"></div>
+        <div id="inline-slot"></div>
+        <details id="answer" hidden open>
+          <summary id="answer-title"></summary>
+          <p class="answer-copy" id="answer-copy" role="status"></p>
+        </details>
+        <div class="draft">
+          <label for="draft">Current paragraph</label>
+          <textarea id="draft" rows="3" aria-describedby="draft-hint">Jake joined the Product team this month. He reminded me of Jeff.</textarea>
+          <div class="draft-controls">
+            <small id="draft-hint">Enter finishes · Shift + Enter adds a line</small>
+            <button type="button" class="button" id="finish">Finish paragraph</button>
+          </div>
+        </div>
+      </article>
+    </main>
+    <aside class="rail" id="rail" aria-labelledby="rail-title">
+      <div class="rail-heading">
+        <h2 id="rail-title" tabindex="-1">Clarifications</h2>
+        <button class="button" type="button" id="close-rail">Close</button>
+      </div>
+      <p class="rail-empty" id="empty">Questions about this note appear here.</p>
+      <div id="rail-slot"></div>
+    </aside>
+  </div>
+
+  <section class="question" id="question" aria-labelledby="question-title" hidden>
+    <h3 id="question-title" tabindex="-1">Which Jeff did you mean?</h3>
+    <blockquote id="question-source"></blockquote>
+    <button class="text-button" type="button" id="jump-question">Show paragraph</button>
+    <div class="choices" id="choices">
+      <button class="button choice" type="button" data-choice="Jeff from high school">Jeff <small>Friend from high school</small></button>
+      <button class="button choice" type="button" data-choice="Jeff, your cousin">Jeff <small>Your cousin</small></button>
+      <button class="text-button" type="button" id="show-other" aria-expanded="false" aria-controls="other">Write another answer</button>
+      <form id="other" hidden>
+        <label for="other-text">Your clarification</label>
+        <textarea id="other-text" rows="2" required></textarea>
+        <button class="button primary" type="submit">Submit answer</button>
+      </form>
+      <button class="text-button" type="button" id="leave">Leave unanswered</button>
+    </div>
+    <p id="resolution" tabindex="-1" hidden></p>
+  </section>
+
+  <dialog id="prompt-dialog" aria-labelledby="prompt-title">
+    <form id="prompt-form">
+      <h2 id="prompt-title">Ask memory</h2>
+      <textarea id="prompt" aria-labelledby="prompt-title" required autofocus></textarea>
+      <div class="dialog-actions">
+        <button class="button" type="button" id="cancel-prompt">Cancel</button>
+        <button class="button primary" type="submit">Ask</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="citation-dialog" aria-labelledby="citation-title">
+    <h2 id="citation-title">After the presentation</h2>
+    <time datetime="2026-12-18">18 December 2026</time>
+    <blockquote id="citation-quote"></blockquote>
+    <div class="dialog-actions">
+      <button class="button" type="button" id="close-citation">Back to answer</button>
+      <button class="button primary" type="button" id="open-source">Open original</button>
+    </div>
+  </dialog>
+  <nav class="switcher" aria-label="Writing prototype variants">
+    <button type="button" id="previous" aria-label="Previous variant">←</button>
+    <span id="variant-label" aria-live="polite"></span>
+    <button type="button" id="next" aria-label="Next variant">→</button>
+  </nav>
+
+  <script>
+    // Compare docked, drawer, and inline clarification layouts with one synthetic note.
+    const element = (id) => document.getElementById(id);
+    const variants = { docked: "Docked sidebar", drawer: "On-demand drawer", inline: "In-document card" };
+    const draft = element("draft");
+    const rail = element("rail");
+    const question = element("question");
+    const toggle = element("toggle-rail");
+    const source = element("source");
+    const promptDialog = element("prompt-dialog");
+    const citationDialog = element("citation-dialog");
+    const live = element("answer-copy");
+    const initialPrompt = "What did I write about Jake’s presentation?";
+    let variant = new URLSearchParams(location.search).get("variant");
+    let panelOpen = variant !== "drawer";
+    let anchor;
+    let resolution;
+    let promptMatch;
+    let citationTrigger;
+    let answerTimer;
+
+    function render() {
+      if (!Object.hasOwn(variants, variant)) variant = "docked";
+      const inDocument = variant === "inline";
+      document.documentElement.dataset.variant = variant;
+      document.documentElement.classList.toggle("rail-closed", !panelOpen);
+      element(inDocument ? "inline-slot" : "rail-slot").append(question);
+      rail.hidden = inDocument || !panelOpen;
+      toggle.setAttribute("aria-controls", inDocument ? "question" : "rail");
+      toggle.setAttribute("aria-expanded", String(inDocument ? Boolean(anchor) : panelOpen));
+      toggle.textContent = anchor && !resolution ? "Clarifications · 1" : "Clarifications";
+      element("variant-label").textContent = "Prototype · " + variants[variant];
+      element("empty").hidden = Boolean(anchor);
+      question.hidden = !anchor;
+      element("choices").hidden = Boolean(resolution);
+      element("resolution").hidden = !resolution;
+      element("resolution").textContent = resolution;
+    }
+
+    function cycle(direction) {
+      const keys = Object.keys(variants);
+      variant = keys[(keys.indexOf(variant) + direction + keys.length) % keys.length];
+      panelOpen = variant === "docked";
+      const url = new URL(location.href);
+      url.searchParams.set("variant", variant);
+      history.replaceState(null, "", url);
+      render();
+    }
+
+    function showText(paragraph) {
+      if (!paragraph) return;
+      document.querySelector(".source-highlight")?.classList.remove("source-highlight");
+      paragraph.classList.add("source-highlight");
+      paragraph.focus();
+      paragraph.scrollIntoView({ block: "nearest" });
+    }
+
+    function commit() {
+      const text = draft.value.trim();
+      if (!text) return;
+      const paragraph = document.createElement("p");
+      paragraph.className = "prose";
+      paragraph.tabIndex = -1;
+      paragraph.textContent = text;
+      element("paragraphs").append(paragraph);
+      draft.value = "";
+      if (!anchor && /\bJeff\b/i.test(text)) {
+        anchor = paragraph;
+        element("question-source").textContent = text;
+        render();
+      }
+      draft.focus();
+    }
+
+    draft.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        commit();
+      }
+    });
+    draft.addEventListener("input", (event) => {
+      const match = /@llm\s+([\s\S]+?)\s*@llm$/i.exec(draft.value.slice(0, draft.selectionStart));
+      if (match && !event.isComposing && !promptDialog.open) {
+        promptMatch = { start: match.index, end: draft.selectionStart };
+        ask(match[1]);
+      }
+    });
+    element("finish").onclick = commit;
+
+    function ask(value) {
+      element("prompt").value = value;
+      promptDialog.showModal();
+      element("prompt").focus();
+    }
+    element("ask").onclick = () => ask(initialPrompt);
+    element("cancel-prompt").onclick = () => promptDialog.close();
+    promptDialog.addEventListener("close", () => {
+      promptMatch = null;
+      draft.focus();
+    });
+    element("prompt-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = element("prompt").value.trim();
+      if (!text) return;
+      if (promptMatch) draft.setRangeText("", promptMatch.start, promptMatch.end, "end");
+      element("answer-title").textContent = text;
+      element("answer").hidden = false;
+      element("answer").open = true;
+      live.textContent = "Looking through your notes…";
+      promptDialog.close();
+      clearTimeout(answerTimer);
+      answerTimer = setTimeout(() => {
+        live.textContent = "You wrote that Jake moved to the next slide when you asked what would count as evidence against his view.";
+        const button = document.createElement("button");
+        button.className = "cite";
+        button.textContent = "1";
+        button.setAttribute("aria-label", "Source 1, After the presentation");
+        button.onclick = () => {
+          citationTrigger = button;
+          element("citation-quote").textContent = source.textContent;
+          citationDialog.showModal();
+        };
+        live.append(button);
+      }, 450);
+    });
+
+    element("close-citation").onclick = () => citationDialog.close();
+    citationDialog.addEventListener("close", () => {
+      if (citationDialog.returnValue === "source") {
+        element("return-to-answer").hidden = false;
+        showText(source);
+      } else citationTrigger?.focus();
+      citationDialog.returnValue = "";
+    });
+    element("open-source").onclick = () => citationDialog.close("source");
+    element("return-to-answer").onclick = () => {
+      element("return-to-answer").hidden = true;
+      source.classList.remove("source-highlight");
+      element("answer").open = true;
+      element("answer").querySelector("summary").focus();
+    };
+
+    toggle.onclick = () => {
+      if (variant === "inline") {
+        if (anchor) element("question-title").focus();
+        else draft.focus();
+        return;
+      }
+      panelOpen = !panelOpen;
+      render();
+      if (panelOpen) element(anchor ? "question-title" : "rail-title").focus();
+    };
+    element("close-rail").onclick = () => {
+      panelOpen = false;
+      render();
+      toggle.focus();
+    };
+    element("jump-question").onclick = () => {
+      if (variant === "drawer") {
+        panelOpen = false;
+        render();
+      }
+      showText(anchor);
+    };
+
+    function decide(text) {
+      resolution = text;
+      render();
+      element("resolution").focus();
+    }
+    document.querySelectorAll("[data-choice]").forEach((button) => {
+      button.onclick = () => decide("Selected " + button.dataset.choice + ".");
+    });
+    element("show-other").onclick = () => {
+      element("other").hidden = false;
+      element("show-other").setAttribute("aria-expanded", "true");
+      element("other-text").focus();
+    };
+    element("other").onsubmit = (event) => {
+      event.preventDefault();
+      const text = element("other-text").value.trim();
+      if (text) decide("Clarification saved · " + text);
+    };
+    element("leave").onclick = () => decide("Left unanswered.");
+    element("previous").onclick = () => cycle(-1);
+    element("next").onclick = () => cycle(1);
+    document.addEventListener("keydown", (event) => {
+      if ((event.key === "ArrowLeft" || event.key === "ArrowRight") &&
+          !event.target.closest?.("input, textarea, select, [contenteditable], dialog")) {
+        cycle(event.key === "ArrowLeft" ? -1 : 1);
+      }
+    });
+    render();
+  </script>
+</body>
+</html>

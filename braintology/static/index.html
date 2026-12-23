@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Braintology</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to writing</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">B</span> Braintology</div>
+    <button class="quiet navigation-toggle" id="toggle-navigation" type="button" aria-controls="navigation" aria-expanded="true">Hide notes</button>
+  </header>
+  <div class="layout" id="layout">
+    <nav class="navigation" id="navigation" aria-label="Diary notes">
+      <div class="navigation-actions">
+        <button class="primary" id="new-note" type="button">New note</button>
+        <button class="outline" id="search-notes" type="button">Search<span class="keycap" aria-hidden="true">Ctrl K</span></button>
+      </div>
+      <h2 class="section-label" id="tree-label">Notes</h2>
+      <ul class="tree" id="note-tree" role="tree" aria-labelledby="tree-label"></ul>
+      <p class="muted tree-empty" id="tree-empty" hidden>Your notes will appear here.</p>
+    </nav>
+    <main class="workspace" id="workspace" tabindex="-1">
+      <p class="workspace-message" id="workspace-error" role="alert" hidden></p>
+      <div class="citation-return" id="citation-return" hidden>
+        <button class="outline" type="button" id="back-to-writing">Back to writing</button>
+      </div>
+      <section class="writing-column empty-state" id="empty-state" aria-labelledby="empty-title">
+        <h1 id="empty-title">Your diary</h1>
+        <button class="primary" id="empty-new-note" type="button">Write a note</button>
+      </section>
+      <article class="writing-column" id="note" aria-labelledby="note-title" hidden>
+        <header class="note-header">
+          <p class="note-folder" id="note-folder"></p>
+          <h1 id="note-title"></h1>
+          <div class="note-meta">
+            <time id="note-date"></time>
+            <span class="save-status" id="save-status" role="status" aria-live="polite"></span>
+            <button type="button" class="quiet save-retry" id="retry-save" hidden>Retry saving</button>
+            <button type="button" class="outline" id="toggle-clarifications" aria-controls="clarifications" aria-expanded="false">
+              Clarifications <span class="clarification-count" id="clarification-count" hidden></span>
+            </button>
+            <span class="visually-hidden" id="clarification-status" role="status"></span>
+          </div>
+        </header>
+        <section class="prose" id="paragraphs" aria-label="Completed paragraphs and inline answers"></section>
+        <p class="visually-hidden" id="memory-status" role="status"></p>
+        <section class="draft-card" aria-labelledby="draft-label">
+          <div class="draft-header">
+            <h2 class="section-label" id="draft-label">Current paragraph</h2>
+            <div class="formatting" role="group" aria-label="Format paragraph">
+              <button type="button" class="format-button" data-format="bold" aria-label="Bold" aria-keyshortcuts="Control+B Meta+B" aria-pressed="false" title="Bold (Ctrl or Cmd+B)"><b aria-hidden="true">B</b></button>
+              <button type="button" class="format-button" data-format="italic" aria-label="Italic" aria-keyshortcuts="Control+I Meta+I" aria-pressed="false" title="Italic (Ctrl or Cmd+I)"><i aria-hidden="true">I</i></button>
+              <button type="button" class="format-button" data-format="underline" aria-label="Underline" aria-keyshortcuts="Control+U Meta+U" aria-pressed="false" title="Underline (Ctrl or Cmd+U)"><u aria-hidden="true">U</u></button>
+              <button type="button" class="format-button" data-format="insertUnorderedList" aria-label="Bulleted list" aria-pressed="false" title="Bulleted list"><span aria-hidden="true">• List</span></button>
+            </div>
+          </div>
+          <div class="draft prose" id="draft" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="draft-label" aria-describedby="draft-hint" spellcheck="true"></div>
+          <div class="draft-footer">
+            <p class="muted" id="draft-hint"><kbd>Enter</kbd> finishes the paragraph. <span><kbd>Shift</kbd> + <kbd>Enter</kbd> adds a line.</span></p>
+            <button class="outline" type="button" id="ask-memory">Ask memory</button>
+            <button class="primary" type="button" id="finish-paragraph" disabled>Finish paragraph</button>
+          </div>
+        </section>
+      </article>
+    </main>
+    <div id="clarification-dock" hidden>
+      <aside class="clarifications" id="clarifications" aria-labelledby="clarification-title" hidden>
+        <header class="clarification-header">
+          <h2 id="clarification-title">Clarifications</h2>
+          <button type="button" class="quiet" id="close-clarifications">Close</button>
+        </header>
+        <p class="muted" id="clarification-empty"></p>
+        <div id="clarification-cards"></div>
+      </aside>
+    </div>
+  </div>
+  <dialog id="clarification-drawer" aria-labelledby="clarification-title"></dialog>
+  <dialog id="memory-dialog" aria-labelledby="memory-title">
+    <form id="memory-form">
+      <h2 id="memory-title">Ask memory</h2>
+      <label for="memory-question">Question</label>
+      <textarea id="memory-question" required maxlength="2000" rows="4" autofocus></textarea>
+      <div class="dialog-actions">
+        <button class="outline" type="button" id="cancel-memory">Cancel</button>
+        <button class="primary" type="submit">Ask</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="new-note-dialog" aria-labelledby="create-title">
+    <form id="create-form">
+      <h2 id="create-title">New note</h2>
+      <label for="create-title-input">Title</label>
+      <input id="create-title-input" name="title" type="text" required maxlength="160" autofocus>
+      <label for="create-folder-input">Folder</label>
+      <input id="create-folder-input" name="folder" type="text" maxlength="240" aria-describedby="folder-hint">
+      <p class="muted" id="folder-hint">Use a slash to nest folders, as in Diary/Travel.</p>
+      <p class="dialog-error" id="create-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="outline" id="cancel-create">Cancel</button>
+        <button type="submit" class="primary" id="create-note">Create note</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="search-header">
+      <h2 id="search-title">Search notes</h2>
+      <button type="button" class="quiet" id="close-search">Close</button>
+    </div>
+    <label class="visually-hidden" for="search-input">Search titles and passages</label>
+    <input id="search-input" type="search" placeholder="Search titles and passages" maxlength="160" autocomplete="off" autofocus>
+    <p class="section-label" id="search-results-label">Recently opened</p>
+    <p class="muted" id="search-status" role="status" aria-live="polite" hidden></p>
+    <ul class="search-results" id="search-results" aria-labelledby="search-results-label"></ul>
+  </dialog>
+  <dialog id="claim-dialog" aria-labelledby="claim-title">
+    <div class="search-header">
+      <h2 id="claim-title">Claim inspector</h2>
+      <button type="button" class="quiet" id="close-claim" autofocus>Close</button>
+    </div>
+    <label id="claim-choice-label" hidden>
+      Cited claim
+      <select id="claim-choice"></select>
+    </label>
+    <p class="muted" id="claim-status" role="status"></p>
+    <section id="claim-details" hidden></section>
+    <form id="claim-form" hidden>
+      <label for="claim-description">Description</label>
+      <textarea id="claim-description" rows="3" maxlength="4000" required></textarea>
+      <label for="claim-relationship">Relationship</label>
+      <select id="claim-relationship" required></select>
+      <label for="claim-subject-search">Find a subject</label>
+      <input id="claim-subject-search" type="search" maxlength="160" autocomplete="off">
+      <label for="claim-subject">Subject</label>
+      <select id="claim-subject" required></select>
+      <label for="claim-object-search">Find an object</label>
+      <input id="claim-object-search" type="search" maxlength="160" autocomplete="off">
+      <label for="claim-object">Object</label>
+      <select id="claim-object" required></select>
+      <label for="claim-attribution">Attribution</label>
+      <input id="claim-attribution" maxlength="4000">
+      <label for="claim-occasion">Occasion</label>
+      <input id="claim-occasion" maxlength="4000">
+      <fieldset class="claim-dates">
+        <legend>Relationship dates</legend>
+        <div id="claim-date-fields"></div>
+        <div class="claim-date-action">
+          <label for="claim-date-kind">Date type</label>
+          <select id="claim-date-kind"></select>
+          <button type="button" class="outline" id="add-claim-date">Add date</button>
+        </div>
+      </fieldset>
+      <p class="dialog-error" id="claim-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="outline" id="cancel-claim">Cancel correction</button>
+        <button type="submit" class="primary" id="save-claim">Save correction</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
